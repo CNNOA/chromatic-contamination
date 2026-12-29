@@ -31,6 +31,7 @@ i{display:inline-flex;align-items:center}i svg{width:18px;height:18px;display:bl
 .panel,.left,.transport,dialog,.trialbox{background:var(--surface);border-radius:16px;border:1px solid var(--line)}
 .left,.panel{min-width:0;overflow:hidden;display:flex;flex-direction:column}
 .stage{position:relative;flex:1;min-height:380px;background:#090b0b;display:grid;place-items:center}
+#imageLoad{position:absolute;z-index:5;bottom:18px;left:50%;transform:translateX(-50%);max-width:85%;width:max-content;padding:10px 14px;border-radius:8px;background:#151e1eee;color:#ecf4f0;border:1px solid #71847e;font-size:14px;text-align:center;pointer-events:none}#imageLoad[hidden]{display:none}.switch button[aria-busy="true"]{outline:2px solid #90d6c4;outline-offset:-3px}
 #art{position:absolute;overflow:hidden;cursor:crosshair;touch-action:pan-y}
 #photo{height:100%;width:100%;display:block;user-select:none;-webkit-user-drag:none}
 #expand{position:absolute;right:14px;top:14px;border-radius:50%;width:35px;height:35px;padding:0;color:white;background:#111817aa;border:1px solid #fff3;backdrop-filter:blur(10px)}
@@ -141,12 +142,12 @@ video.screen{display:block;max-height:51vh;border-radius:8px}
 <section id="instrument">
  <div class="intro">
    <div><h1 id="title">Oil sheen at Prince William Sound</h1><p id="source">High-resolution documentary photograph</p></div>
-   <div class="actions swap"><button id="projectThree"><i data-icon="play"></i>Original score</button><button id="original"><i data-icon="film"></i>Original demo</button><label for="gallery" class="hint">Image set</label><select id="gallery" aria-label="Image set"><option value="hd" selected>HD photographs</option><option value="research">Original research images</option></select><div class="switch"><button id="slot0" aria-pressed="true" title="Rocky shore">A</button><button id="slot1" aria-pressed="false" title="Tidal pool">B</button><button id="slot2" aria-pressed="false" title="Open water">C</button></div><button class="quiet" id="restore" hidden>Restore</button><button id="upload"><i data-icon="upload"></i>Load image</button><input type="file" accept="image/png,image/jpeg,image/webp,image/avif" id="picture" hidden></div>
+   <div class="actions swap"><button id="projectThree"><i data-icon="play"></i>Original score</button><button id="original"><i data-icon="film"></i>Original demo</button><label for="gallery" class="hint">Image set</label><select id="gallery" aria-label="Image set"><option value="hd" selected>HD photographs</option><option value="full">Full-resolution originals</option><option value="research">Original research images</option></select><div class="switch"><button id="slot0" aria-pressed="true" title="Rocky shore">A</button><button id="slot1" aria-pressed="false" title="Tidal pool">B</button><button id="slot2" aria-pressed="false" title="Open water">C</button></div><button class="quiet" id="restore" hidden>Restore</button><button id="upload"><i data-icon="upload"></i>Load image</button><input type="file" accept="image/png,image/jpeg,image/webp,image/avif" id="picture" hidden></div>
  </div>
  <div class="workspace">
    <div class="left">
-    <div class="stage" id="stage">
-     <div id="art"><img id="photo" src="assets/hd-shore.jpg" alt="Oil sheen at Prince William Sound" fetchpriority="high">
+    <div class="stage" id="stage"><div id="imageLoad" role="status" aria-live="polite">Loading image A…</div>
+     <div id="art"><img id="photo" src="assets/shore-web.jpg" alt="Oil sheen at Prince William Sound" fetchpriority="high">
       <div id="needle"></div></div>
      <button id="mirror" title="Reverse the scan by mirroring the image" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M8 6v12H2zM16 6v12h6z"/></svg>Mirror</button>
      <button id="expand" aria-label="Enlarge image" title="Enlarge image"><i data-icon="expand"></i></button>
@@ -501,15 +502,22 @@ function getLegacy(){
 }
 const researchSlots=[{src:'shore.png',name:'Oil spill on a rocky shore'},{src:'tide.png',name:'Oil between the rocks'},{src:'ocean.png',name:'Sheen on open water'}]
 
-const hdSlots=[
+const fullSlots=[
  {src:'assets/hd-shore.jpg',name:'Oil sheen at Prince William Sound',credit:'ARLIS Reference · CC BY-SA 2.0',url:'https://commons.wikimedia.org/wiki/File:Exxon_Valdez_Oil_Spill_-_0077.jpg'},
  {src:'assets/hd-surface.jpg',name:'Deepwater Horizon surface oil',credit:'Michael B. Watkins / U.S. Navy · Public domain',url:'https://commons.wikimedia.org/wiki/File:Defense.gov_photo_essay_100506-N-6436W-023.jpg'},
  {src:'assets/hd-satellite.jpg',name:'Oil slick in the Gulf of Mexico',credit:'NASA MODIS Rapid Response Team · Public domain',url:'https://commons.wikimedia.org/wiki/File:July_4_2010_Oil_Slick_in_the_Gulf_of_Mexico.jpg'}
 ]
+const hdSlots=fullSlots.map((item,i)=>({...item,src:'assets/'+['shore','surface','satellite'][i]+'-web.jpg'}))
+const getSlots=mode=>mode==='research'?researchSlots:mode==='full'?fullSlots:hdSlots
 let galleryMode='hd',slots=hdSlots
+const warmImages=[]
+function preloadHD(){
+ if(navigator.connection?.saveData)return
+ for(const item of hdSlots.slice(1)){const image=new Image();image.decoding='async';image.fetchPriority='low';image.src=item.src;warmImages.push(image)}
+}
 function selectGallery(mode,slot=0){
  $('gallery').value=mode
- const target=mode==='research'?researchSlots:hdSlots
+ const target=getSlots(mode)
  return changeImage(target[slot].file,slot,mode)
 }
 $('gallery').onchange=e=>selectGallery(e.target.value)
@@ -671,8 +679,8 @@ function loadImage(image,name,sample,slot){
  $('title').textContent=name;$('restore').hidden=sample
  const credit=$('source'), item=slots[slot]
  credit.replaceChildren()
- if(sample&&galleryMode==='hd'){
-   const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.credit;credit.append('HD photograph · ',a)
+ if(sample&&galleryMode!=='research'){
+   const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.credit;credit.append(galleryMode==='full'?'Full-resolution original · ':'HD web photograph · ',a)
  }else credit.textContent=sample?'Original research crop':'Local image'
  credit.append(' · '+image.naturalWidth+' × '+image.naturalHeight)
  $('palette').replaceChildren()
@@ -687,16 +695,18 @@ function loadImage(image,name,sample,slot){
 }
 let loading=0
 async function changeImage(file,slot=selected,mode=galleryMode){
- const id=++loading,target=mode==='research'?researchSlots:hdSlots,item=target[slot]
+ const id=++loading,target=getSlots(mode),item=target[slot]
  let url
- $('status').textContent='Loading '+(file?file.name:item.name)+'…'
+ const message='Loading '+(file?file.name:item.name)+'…'
+ $('status').textContent=message;$('imageLoad').textContent=message;$('imageLoad').hidden=false
+ for(let i=0;i<3;i++)$('slot'+i).setAttribute('aria-busy',String(i===slot))
  try{
    url=file?URL.createObjectURL(file):mode==='research'?(await getLegacy())[item.src]:item.src
    if(id!==loading){if(file&&url)URL.revokeObjectURL(url);return}
    if(!url)throw Error('Missing image')
    const img=new Image()
    await new Promise((resolve,reject)=>{
-     const timeout=setTimeout(()=>reject(Error('Image loading timed out')),30000)
+     const timeout=setTimeout(()=>reject(Error('Image loading timed out')),60000)
      img.onload=()=>{clearTimeout(timeout);resolve()}
      img.onerror=()=>{clearTimeout(timeout);reject(Error('Image loading failed'))}
      img.src=url
@@ -713,14 +723,15 @@ async function changeImage(file,slot=selected,mode=galleryMode){
    $('gallery').value=mode
    slots.forEach((item,i)=>{$('slot'+i).title=item.file?.name||item.name})
    $('status').textContent='Choose A, B or C while playing to compare. Click the image to seek.'
+   $('imageLoad').hidden=true
  }catch{
    if(file&&url)URL.revokeObjectURL(url)
    if(id!==loading)return
    $('gallery').value=galleryMode
    const message=file?'Use a readable PNG, JPEG, WebP or AVIF image.':'Image could not load. Select A, B or C to retry, or use Load image.'
-   $('status').textContent=message;notify(message)
+   $('status').textContent=message;$('imageLoad').textContent=message;$('imageLoad').hidden=false;notify(message)
    if(!data)$('source').textContent=message
- }
+ }finally{if(id===loading)for(let i=0;i<3;i++)$('slot'+i).setAttribute('aria-busy','false')}
 }
 $('photo').onload=fit
 $('upload').onclick=()=>$('picture').click()
@@ -973,7 +984,7 @@ $('gram').onclick=e=>{const r=e.target.getBoundingClientRect();seek((e.clientX-r
 $('axis').innerHTML=voices.map((v,i)=>'<div>'+swatch(i)+v.name+'</div>').join('')
 $('midi').onclick=()=>{if(data)save(exportStem()+'.mid',CC.midi(data,cfg),'audio/midi')}
 drawVoices()
-selectGallery('hd').then(()=>{setTimeout(()=>{for(let i=0;i<8;i++)setTimeout(()=>CC.synth(i),100*i)},160)})
+selectGallery('hd').then(()=>{preloadHD();setTimeout(()=>{for(let i=0;i<8;i++)setTimeout(()=>CC.synth(i),100*i)},160)})
 </script><script>'use strict'
 // Self-contained two-alternative practice task. The instrument's settings never affect this task.
 const PAIRS=[[0,4],[1,5],[2,6],[3,7]], RATIOS=[.65,.85]
