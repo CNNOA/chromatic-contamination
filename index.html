@@ -146,7 +146,7 @@ video.screen{display:block;max-height:51vh;border-radius:8px}
  <div class="workspace">
    <div class="left">
     <div class="stage" id="stage">
-     <div id="art"><img id="photo" alt="Environmental photograph">
+     <div id="art"><img id="photo" src="assets/hd-shore.jpg" alt="Oil sheen at Prince William Sound" fetchpriority="high">
       <div id="needle"></div></div>
      <button id="mirror" title="Reverse the scan by mirroring the image" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M8 6v12H2zM16 6v12h6z"/></svg>Mirror</button>
      <button id="expand" aria-label="Enlarge image" title="Enlarge image"><i data-icon="expand"></i></button>
@@ -248,7 +248,7 @@ const displayName = ''
 </script>
 <dialog id="dialog"><div class="flex"><h2 id="dtitle"></h2><button id="close" class="icon" aria-label="Close"><i data-icon="close"></i></button></div><div id="content"></div><div role="status" id="dstatus"></div></dialog>
 <div id="notice" role="status" hidden></div>
-<script src="assets/legacy-media.js"></script><script>// Chromatic Contamination • DSP shared by the web instrument and the offline checks.
+<script>// Chromatic Contamination • DSP shared by the web instrument and the offline checks.
 (function(root) {
 'use strict';
 const RATE = 48000, STRIPS = 96, TAU=2*Math.PI
@@ -485,9 +485,22 @@ const pc=n=>n>0&&n<.0005?'<0.1%':(100*n).toFixed(1)+'%'
 const swatch=i=>'<span class="dot" style="--ink:'+voices[i].color+'"></span>'
 let cfg=CC.defaults(),data,rows,ctx,playing=false,position=0,looping=false,now0,next,scheduled=[],tick,session=0,pausedLevel=.68,customNames=Array(8).fill(''),fileURL=null
 let modalClose=null,selected=0,flipped=false
-const packaged=window.packagedMedia||{}
+let legacyPromise
+function getLegacy(){
+ if(window.packagedMedia)return Promise.resolve(window.packagedMedia)
+ if(!legacyPromise)legacyPromise=new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src='assets/legacy-media.js';script.async=true
+   const fail=()=>{clearTimeout(timeout);script.remove();reject(Error('Original media could not load'))}
+   const timeout=setTimeout(fail,45000)
+   script.onload=()=>{clearTimeout(timeout);if(window.packagedMedia)resolve(window.packagedMedia);else fail()}
+   script.onerror=fail
+   document.head.appendChild(script)
+ }).catch(err=>{legacyPromise=null;throw err})
+ return legacyPromise
+}
 const researchSlots=[{src:'shore.png',name:'Oil spill on a rocky shore'},{src:'tide.png',name:'Oil between the rocks'},{src:'ocean.png',name:'Sheen on open water'}]
-for(const item of researchSlots)item.src=packaged[item.src]||item.src
+
 const hdSlots=[
  {src:'assets/hd-shore.jpg',name:'Oil sheen at Prince William Sound',credit:'ARLIS Reference · CC BY-SA 2.0',url:'https://commons.wikimedia.org/wiki/File:Exxon_Valdez_Oil_Spill_-_0077.jpg'},
  {src:'assets/hd-surface.jpg',name:'Deepwater Horizon surface oil',credit:'Michael B. Watkins / U.S. Navy · Public domain',url:'https://commons.wikimedia.org/wiki/File:Defense.gov_photo_essay_100506-N-6436W-023.jpg'},
@@ -495,13 +508,12 @@ const hdSlots=[
 ]
 let galleryMode='hd',slots=hdSlots
 function selectGallery(mode,slot=0){
- galleryMode=mode;slots=mode==='research'?researchSlots:hdSlots
  $('gallery').value=mode
- slots.forEach((item,i)=>{$('slot'+i).title=item.file?.name||item.name})
- return changeImage(slots[slot].file,slot)
+ const target=mode==='research'?researchSlots:hdSlots
+ return changeImage(target[slot].file,slot,mode)
 }
 $('gallery').onchange=e=>selectGallery(e.target.value)
-for(let i=0;i<3;i++)$('slot'+i).onclick=()=>changeImage(slots[i].file,i)
+for(let i=0;i<3;i++)$('slot'+i).onclick=()=>selectGallery($('gallery').value,i)
 function exportStem(){return 'Chromatic-'+(slots[selected].file?'local':galleryMode)+'-'+String.fromCharCode(65+selected)+(flipped?'-mirror':'')}
 function dialog(name,body,wide=false){
   $('dtitle').textContent=name;$('content').innerHTML=body;$('dstatus').textContent=''
@@ -674,17 +686,41 @@ function loadImage(image,name,sample,slot){
  fit();preview();return true
 }
 let loading=0
-async function changeImage(file,slot=selected){
- const id=++loading
- const img=new Image(), url=file?URL.createObjectURL(file):slots[slot].src
- img.src=url
+async function changeImage(file,slot=selected,mode=galleryMode){
+ const id=++loading,target=mode==='research'?researchSlots:hdSlots,item=target[slot]
+ let url
+ $('status').textContent='Loading '+(file?file.name:item.name)+'…'
  try{
-   await img.decode()
-   if(id!==loading||!loadImage(img,file?file.name:slots[slot].name,!file,slot)){if(file)URL.revokeObjectURL(url);return}
+   url=file?URL.createObjectURL(file):mode==='research'?(await getLegacy())[item.src]:item.src
+   if(id!==loading){if(file&&url)URL.revokeObjectURL(url);return}
+   if(!url)throw Error('Missing image')
+   const img=new Image()
+   await new Promise((resolve,reject)=>{
+     const timeout=setTimeout(()=>reject(Error('Image loading timed out')),30000)
+     img.onload=()=>{clearTimeout(timeout);resolve()}
+     img.onerror=()=>{clearTimeout(timeout);reject(Error('Image loading failed'))}
+     img.src=url
+   })
+   if(id!==loading){if(file)URL.revokeObjectURL(url);return}
+   const previousMode=galleryMode,previousSlots=slots
+   galleryMode=mode;slots=target
+   if(!loadImage(img,file?file.name:item.name,!file,slot)){
+     galleryMode=previousMode;slots=previousSlots;throw Error('Image analysis failed')
+   }
    if(fileURL)URL.revokeObjectURL(fileURL)
    fileURL=file?url:null
-   slots[slot].file=file;$('slot'+slot).title=file?file.name:slots[slot].name
- }catch{if(file)URL.revokeObjectURL(url);notify('Use a readable PNG, JPEG, WebP or AVIF image.')}
+   item.file=file
+   $('gallery').value=mode
+   slots.forEach((item,i)=>{$('slot'+i).title=item.file?.name||item.name})
+   $('status').textContent='Choose A, B or C while playing to compare. Click the image to seek.'
+ }catch{
+   if(file&&url)URL.revokeObjectURL(url)
+   if(id!==loading)return
+   $('gallery').value=galleryMode
+   const message=file?'Use a readable PNG, JPEG, WebP or AVIF image.':'Image could not load. Select A, B or C to retry, or use Load image.'
+   $('status').textContent=message;notify(message)
+   if(!data)$('source').textContent=message
+ }
 }
 $('photo').onload=fit
 $('upload').onclick=()=>$('picture').click()
@@ -750,7 +786,7 @@ let clipGeneration=0
 function mediaFields(){
  return '<div><input type="file" id="recording" accept="audio/*,video/*,.mov,.m4a,.wav,.mp3" aria-label="Local audio or video"><div id="picker" hidden><video id="media" playsinline controls preload="metadata"></video><p>Preview the file, then choose the start time and length of the loop. Trim silence first if needed.</p><div class="field"><label for="offset">Start (s)</label><input id="offset" type="number" min="0" step="0.1" value="0"><button id="here">Use playhead</button></div><div class="field"><label for="seconds">Loop length (s)</label><input id="seconds" type="number" min="0.1" max="60" step="0.1" value="8"></div><div class="field"><label for="dest">Assign to</label><select id="dest">'+voices.map((v,i)=>'<option value="'+i+'">'+v.name+'</option>').join('')+'</select></div><div class="actions"><button id="assign" class="primary">Use audio clip</button><button id="grab" hidden>Take a frame</button></div><div id="crop" hidden><p>Drag across the still to select the photograph and exclude titles or controls.</p><canvas id="still" style="display:block;width:100%;touch-action:none;cursor:crosshair"></canvas><div class="actions" style="margin-top:12px"><button id="cut">Use selection</button><button id="entire">Full frame</button></div></div></div></div>'
 }
-function mediaSetup(index,original=false){
+function mediaSetup(index,original=false,packaged={}){
  let url,file,decoded
  const media=$('media')
  $('dest').value=index
@@ -853,8 +889,7 @@ let waterPreview
 $('projectThree').onclick=async()=>{
  stop()
  dialog('Open water · Project 3','<div id="compareGrid"><div><img id="waterArt" alt="Blue and violet surface of the water, image C"><p><strong>July–August 2026</strong> · I wrote a short piece for this scene in Logic Pro. The original demo uses the opening of the piece. Here you can hear the full recording.</p></div><div><h3>Original score</h3><small>Studio recording · 48 kHz · 24-bit stereo</small><audio id="studio" controls preload="metadata" aria-label="Original Project 3 recording"></audio><h3>Image scan</h3><small>December 2026 · Generated from the colors in C</small><audio id="autoScore" controls preload="metadata" aria-label="Generated scan of open water"></audio><p>Both tracks last 16.384 seconds. Play either one to pause the other. The scan uses the default mix.</p><div class="actions"><button class="primary" id="openC">Explore original image C</button><button id="showMovie">Watch original demo</button></div></div></div>',true)
- const orig=$('studio'),auto=$('autoScore'),pic=$('waterArt'),source=packaged['ocean.png']
- pic.src=source
+ const orig=$('studio'),auto=$('autoScore'),pic=$('waterArt')
  orig.volume=.55;orig.src=studioTake
  orig.onplay=()=>auto.pause();auto.onplay=()=>orig.pause()
  let blobURL,after=null
@@ -863,8 +898,14 @@ $('projectThree').onclick=async()=>{
  $('openC').onclick=()=>{after=()=>{selectGallery('research',2)};$('dialog').close()}
  $('showMovie').onclick=()=>{after=()=>$('original').click();$('dialog').close()}
  try{
-  if(!waterPreview){
+  $('dstatus').textContent='Loading original research image…'
+   const packaged=await getLegacy()
+   if(!pic.isConnected)return
+   if(!packaged['ocean.png'])throw Error('Missing original image')
+   pic.src=packaged['ocean.png']
    await pic.decode()
+   $('dstatus').textContent=''
+   if(!waterPreview){
    if(!pic.isConnected)return
    const c=document.createElement('canvas');c.width=pic.naturalWidth;c.height=pic.naturalHeight
    const g=c.getContext('2d');g.drawImage(pic,0,0)
@@ -881,11 +922,20 @@ function openArchive(){
 }
 window.addEventListener('hashchange',openArchive)
 window.addEventListener('load',openArchive)
-$('original').onclick=()=>{
+$('original').onclick=async()=>{
  stop()
  dialog('Original demo','<p>Original stereo mix · 45.5 seconds. The three buttons jump to scenes in the movie. Select “Use audio clip” to replace one voice with a mono loop from the mix.</p><div class="actions"><button data-at="0">Opening</button><button data-at="23">Rock pool</button><button data-at="37.6">Open water</button></div>'+mediaFields(),true)
- $('media').classList.add('screen')
- mediaSetup(0,true)
+ const media=$('media')
+ media.classList.add('screen')
+ $('dstatus').textContent='Loading original demo…'
+ try{
+   const packaged=await getLegacy()
+   if(!media.isConnected)return
+   $('dstatus').textContent=''
+   mediaSetup(0,true,packaged)
+ }catch{
+   if(media.isConnected)$('dstatus').textContent='Original demo could not load. Close this window and try again.'
+ }
 }
 $('reference').onclick=()=>{
  stop()
@@ -923,8 +973,7 @@ $('gram').onclick=e=>{const r=e.target.getBoundingClientRect();seek((e.clientX-r
 $('axis').innerHTML=voices.map((v,i)=>'<div>'+swatch(i)+v.name+'</div>').join('')
 $('midi').onclick=()=>{if(data)save(exportStem()+'.mid',CC.midi(data,cfg),'audio/midi')}
 drawVoices()
-selectGallery('hd')
-setTimeout(()=>{for(let i=0;i<8;i++)setTimeout(()=>CC.synth(i),100*i)},160)
+selectGallery('hd').then(()=>{setTimeout(()=>{for(let i=0;i<8;i++)setTimeout(()=>CC.synth(i),100*i)},160)})
 </script><script>'use strict'
 // Self-contained two-alternative practice task. The instrument's settings never affect this task.
 const PAIRS=[[0,4],[1,5],[2,6],[3,7]], RATIOS=[.65,.85]
