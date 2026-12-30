@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="930" height="500" font-family="Arial,sans-serif" fill="#172f44" font-size="15"><rect width="100%" height="100%" fill="white"/>
+<text x="22" y="32" font-size="23">Adaptive gain mapping | Paired error reduction</text>
+<text x="22" y="58" font-size="15">48 synthetic images · Mean and 95% bootstrap interval in percentage points · Positive favors adaptive</text>
+<path d="M170 98V438" stroke="#dae2e6"/>
+<text x="162" y="91" font-size="15">-0.5</text>
+<path d="M395 98V438" stroke="#627889"/>
+<text x="387" y="91" font-size="15">0</text>
+<path d="M620 98V438" stroke="#dae2e6"/>
+<text x="612" y="91" font-size="15">0.5</text>
+<text x="22" y="118" font-size="16">Baseline vs adaptive</text>
+<text x="22" y="147" font-size="15">Ridge36 *</text>
+<path stroke="#a75119" stroke-width="3" d="M525.443246171428 142H606.4866525653038"/><circle cx="564.8805761189767" cy="142" r="6" fill="#a75119"/>
+<text x="650" y="147" font-size="15">0.378  [0.290, 0.470]</text>
+<text x="22" y="184" font-size="15">Ridge128</text>
+<path stroke="#00766d" stroke-width="3" d="M319.39009899421706 179H482.57760354335926"/><circle cx="405.26222572468345" cy="179" r="6" fill="#00766d"/>
+<text x="650" y="184" font-size="15">0.023  [-0.168, 0.195]</text>
+<text x="22" y="221" font-size="15">KNN36</text>
+<path stroke="#00766d" stroke-width="3" d="M257.7929687500002 216H438.45703125"/><circle cx="351.0546875000001" cy="216" r="6" fill="#00766d"/>
+<text x="650" y="221" font-size="15">-0.098  [-0.305, 0.097]</text>
+<text x="22" y="258" font-size="15">KNN128</text>
+<path stroke="#00766d" stroke-width="3" d="M276.8359375 253H600.5664062499998"/><circle cx="435.0390625" cy="253" r="6" fill="#00766d"/>
+<text x="650" y="258" font-size="15">0.089  [-0.263, 0.457]</text>
+<text x="22" y="310" font-size="16">Fixed vs adaptive</text>
+<text x="22" y="339" font-size="15">Ridge36 *</text>
+<path stroke="#a75119" stroke-width="3" d="M435.24945323247715 334H489.06527041949727"/><circle cx="460.3884987497604" cy="334" r="6" fill="#a75119"/>
+<text x="650" y="339" font-size="15">0.145  [0.089, 0.209]</text>
+<text x="22" y="376" font-size="15">Ridge128</text>
+<path stroke="#00766d" stroke-width="3" d="M291.3006695254414 371H390.6679178657317"/><circle cx="344.55098036252326" cy="371" r="6" fill="#00766d"/>
+<text x="650" y="376" font-size="15">-0.112  [-0.230, -0.010]</text>
+<text x="22" y="413" font-size="15">KNN36</text>
+<path stroke="#00766d" stroke-width="3" d="M290.01953125 408H438.45703125000006"/><circle cx="368.14453125" cy="408" r="6" fill="#00766d"/>
+<text x="650" y="413" font-size="15">-0.060  [-0.233, 0.097]</text>
+<text x="22" y="450" font-size="15">KNN128</text>
+<path stroke="#00766d" stroke-width="3" d="M328.59375000000006 445H514.140625"/><circle cx="416.97265625" cy="445" r="6" fill="#00766d"/>
+<text x="650" y="450" font-size="15">0.049  [-0.148, 0.265]</text>
+<text x="22" y="473" font-size="14">* Ridge36 selected the adaptive mapping. Intervals condition on the trained models and shared test design.</text></svg>
