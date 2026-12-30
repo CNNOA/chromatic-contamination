@@ -145,3 +145,52 @@ const report = [
 ];
 fs.writeFileSync(path.join(__dirname,'transfer.md'),report.join('\n'));
 console.log(scores, lower, higher);
+
+// Cross the two feature sets with both decoders after freezing all mappings.
+const training36 = train.map(image => ({image, obs: observe(image, 1)}));
+const ridge128 = fit(training36.map(({image,obs}) => ({image,obs:{x:obs.fine}})));
+function knn36(x) {
+  const nearest = training36.map(({image,obs}) => ({
+    shares:image.shares, distance:dist(x,obs.x)
+  })).sort((a,b)=>a.distance-b.distance).slice(0,5);
+  return palette.map((_,i)=>avg(nearest.map(n=>n.shares[i])));
+}
+const decoders = {
+  Ridge36: obs => model.predict(obs.x),
+  Ridge128: obs => ridge128.predict(obs.fine),
+  KNN36: obs => knn36(obs.x),
+  KNN128: obs => decodeKNN(obs.fine)
+};
+const paired = ['decoder,image,baseline_mae_pp,fixed_mae_pp,adaptive_mae_pp'];
+const table = [];
+for (const [name,decode] of Object.entries(decoders)) {
+  const errors = rows.map((row,i)=>keys.map((key,j)=>{
+    const e=mae(decode(row[key].obs),row.shares);
+    if (!Number.isFinite(e) ||
+        (name==='Ridge36' && Math.abs(e-row[key].error)>1e-12) ||
+        (name==='KNN128' && Math.abs(e-audit[i][j])>1e-12))
+      throw Error('Decoder check failed: '+name);
+    return e*100;
+  }));
+  errors.forEach((e,i)=>paired.push([name,rows[i].id,...e].join(',')));
+  const means=keys.map((_,j)=>avg(errors.map(e=>e[j])));
+  const delta=errors.map(e=>e[0]-e[2]);
+  const counts=[1,0,-1].map(sign=>delta.filter(d=>(Math.abs(d)<1e-10?0:Math.sign(d))===sign).length);
+  table.push('| '+[name,...means.map(v=>v.toFixed(4)),avg(delta).toFixed(4),counts.join(' / ')].join(' | ')+' |');
+}
+fs.writeFileSync(path.join(out,'crossed.csv'),paired.join('\n')+'\n');
+fs.writeFileSync(path.join(__dirname,'crossed.md'),[
+  '# Decoder and feature comparison','',
+  'Mean absolute color-share error in percentage points on the same 48 synthetic images.',
+  'Positive gain means lower error with adaptive mapping. Counts compare adaptive with baseline.',
+  '','| Decoder | Baseline | Fixed | Adaptive | Gain (pp) | Better / tied / worse |',
+  '|---|---:|---:|---:|---:|---:|',...table,'',
+  'All cells use the same 96 baseline training renders. The fixed and adaptive choices',
+  'remain frozen from Ridge36. Only Ridge36 participates in selection, so its gain',
+  'is favored by design. This exploratory comparison cannot isolate a causal algorithm effect.',
+  'The 36 features are log powers in log-spaced bands. The 128 are square roots of',
+  'linear-band powers. Ridge uses training standardization and lambda 0.1 for both.',
+  'KNN uses Euclidean distance on each unstandardized representation with five neighbors.',
+  'Feature sets differ in more than dimension. No new test sample or listener data.',
+  '','[Paired errors](results/crossed.csv) · Regenerate with the README command.',''
+].join('\n'));
