@@ -93,3 +93,55 @@ for(let k=0;k<2;k++){const x=25+k*395;svg+='<text x="'+x+'" y="85" font-size="14
 svg+='<text x="25" y="350" font-size="13">Decoder error is an optimization proxy, not an independent validation.</text><text x="25" y="373" font-size="13">No human responses, perceptual or aesthetic claims, or environmental concentration estimates.</text></g></svg>\n';
 fs.writeFileSync(path.join(out,'comparison.svg'),svg);
 console.log(JSON.stringify(summary,null,2));
+
+// Post-selection evaluation. Only baseline training audio enters the reference bank.
+const bank = train.map(image => ({
+  spectrum: observe(image, 1).fine,
+  shares: image.shares
+}));
+function decodeKNN(spectrum) {
+  const neighbors = bank.map(item => ({
+    distance: dist(item.spectrum, spectrum), shares: item.shares
+  })).sort((a,b) => a.distance - b.distance).slice(0,5);
+  return palette.map((_,i) => avg(neighbors.map(item => item.shares[i])));
+}
+const audit = rows.map(row => keys.map(key => {
+  const prediction = decodeKNN(row[key].obs.fine);
+  const error = mae(prediction, row.shares);
+  if (!Number.isFinite(error) || Math.abs(avg(prediction)*8-1)>1e-10)
+    throw Error('Invalid KNN prediction');
+  return error;
+}));
+const scores = keys.map((_,i) => avg(audit.map(a => a[i]))*100);
+const changes = audit.map(a => a[2]-a[0]);
+const lower = changes.filter(x=>x < -1e-12).length;
+const higher = changes.filter(x=>x > 1e-12).length;
+const report = [
+  '# Transfer to a second decoder',
+  '',
+  'Run `node research/icad2027/experiment.cjs` from the repository root.',
+  'The original mapping choices are finalized before this evaluation runs.',
+  'A five-nearest-neighbors regressor averages the color shares of the five closest',
+  'baseline training renders using Euclidean distance on the 128 square-root',
+  'spectral power features. It uses the same 96 training and 48 test images as ridge.',
+  'The choice of five neighbors was fixed before running this follow-up.',
+  '',
+  '| Mapping | KNN mean absolute error (percentage points) |',
+  '|---|---:|',
+  ...keys.map((key,i)=>'| '+key+' | '+scores[i].toFixed(4)+' |'),
+  '',
+  'Adaptive versus baseline across images: '+lower+' lower errors, '+higher+
+    ' higher, '+(rows.length-lower-higher)+' tied (tolerance 1e-12 in fractions).',
+  '',
+  'Compare mappings within this decoder. The assessment is exploratory because',
+  'the original results were already known. It shares inputs and FFT frames with',
+  'the first analysis. No new test population or human listening data were collected.',
+  'A tie can occur when both renders have the same nearest neighbors.',
+  '',
+  '| Test image | Baseline MAE | Fixed MAE | Adaptive MAE |',
+  '|---|---:|---:|---:|',
+  ...audit.map((a,i)=>'| '+rows[i].id+' | '+a.map(x=>(100*x).toFixed(5)).join(' | ')+' |'),
+  ''
+];
+fs.writeFileSync(path.join(__dirname,'transfer.md'),report.join('\n'));
+console.log(scores, lower, higher);
