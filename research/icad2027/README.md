@@ -129,3 +129,27 @@ Against baseline, all three evaluators outside selection yield intervals spannin
 zero. Against the validation-selected fixed curve, Ridge128 favors fixed by
 0.112 pp on average. Treat that comparison as exploratory. Ridge36 directly
 guided selection, so its improvement cannot independently validate transfer.
+
+## Three documentary image cases
+
+Run `node research/icad2027/experiment.cjs --photos` with Python 3 and Pillow (tested with 13.0.0).
+The three web JPEGs in assets are each counted once. See the gallery in index.html for credits.
+Pillow decodes stored pixels to RGBA. CC.sampleImage applies the instrument's sampling and grouping.
+The synthetic training bank, validation choice and decoder settings remain unchanged.
+[Input hashes, eight shares and all errors](results/photos.json).
+
+Baseline minus adaptive MAE in percentage points. Positive values indicate lower adaptive error.
+
+| Scene | Gamma | Ridge36 | Ridge128 | KNN36 | KNN128 |
+|---|---:|---:|---:|---:|---:|
+| Prince William Sound shore | 1.35 | 0.976 | 0.290 | 0 | 0 |
+| Deepwater Horizon surface oil | 1.00 | 0 | 0 | 0 | 0 |
+| Gulf of Mexico satellite | 1.35 | 0.139 | 0.756 | 0.052 | 0.309 |
+
+Only the satellite image changed either KNN error. The surface case retained the baseline.
+The comparison tests recovery of the engine's own color proportions. Whole-image mode
+discards layout, so a synthetic image with identical shares yields the same mix.
+These three selected cases support a pipeline check only. They provide no independent
+environmental labels, perceptual evidence or population-level inference.
+The methodological contribution to examine is whether a gain choice transfers across
+decoders while the timbres and image inputs stay fixed. No priority claim is made.

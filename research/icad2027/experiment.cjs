@@ -194,3 +194,35 @@ fs.writeFileSync(path.join(__dirname,'crossed.md'),[
   'Feature sets differ in more than dimension. No new test sample or listener data.',
   '','[Paired errors](results/crossed.csv) · Regenerate with the README command.',''
 ].join('\n'));
+
+// Optional external inputs. Training, validation and all model choices above stay unchanged.
+if (process.argv.includes('--photos')) {
+  const assert = require('node:assert/strict');
+  const {execFileSync} = require('node:child_process');
+  const records = ['shore','surface','satellite'].map(id=>{
+    const file=path.resolve(__dirname,'../../assets/'+id+'-web.jpg');
+    const pixels=execFileSync('python3',['-c',[
+      'from PIL import Image','import sys',
+      'im=Image.open(sys.argv[1]).convert("RGBA")',
+      'sys.stdout.buffer.write(im.width.to_bytes(4,"little")+im.height.to_bytes(4,"little")+im.tobytes())'
+    ].join('\n'),file],{maxBuffer:128*1024*1024});
+    const w=pixels.readUInt32LE(0), h=pixels.readUInt32LE(4);
+    assert.equal(pixels.length,8+4*w*h);
+    const data=CC.sampleImage(pixels.subarray(8),w,h);
+    const image={id,data,shares:data.shares};
+    const all=candidates(image);
+    const adaptive=all.reduce((a,b)=>b.objective<a.objective?b:a);
+    const selected=[all[0],all[fixed.i],adaptive];
+    const errors={};
+    for(const [name,decode] of Object.entries(decoders)){
+      errors[name]=selected.map(v=>100*mae(decode(v.obs),image.shares));
+      assert(errors[name].every(Number.isFinite));
+    }
+    return {id,sha256:crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'),
+      shares:image.shares,gamma:adaptive.gamma,errors};
+  });
+  const means=Object.keys(decoders).map(name=>[name,...keys.map((_,i)=>
+    avg(records.map(r=>r.errors[name][i])))]);
+  console.table(means);
+  fs.writeFileSync(path.join(out,'photos.json'),JSON.stringify({columns:keys,records,means},null,2)+'\n');
+}
