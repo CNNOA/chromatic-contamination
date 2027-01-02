@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101514"><title>Chromatic Contamination — Machine Tides</title>
+<style>
+:root{color-scheme:dark;--bg:#101514;--text:#e8e8df;--muted:#a0afaa;--line:#3b4540;--mint:#b9e8cd}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button,a,select,input{accent-color:var(--mint)}button,select,.upload{background:#202a26;border:1px solid #49574e;padding:10px 15px;border-radius:5px;cursor:pointer}button:hover,.upload:hover{background:#35443a}button[aria-pressed=true]{background:var(--mint);color:#15241b;border-color:var(--mint)}button:disabled{opacity:.45;cursor:wait}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ddffeb;outline-offset:3px}a{color:var(--mint)}header,main,footer{width:min(1440px,92%);margin:auto}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:22px 0;gap:20px}header small{font-size:12px;text-transform:uppercase;letter-spacing:.17em;color:var(--muted)}h1{font:normal clamp(42px,6vw,83px)/.96 Georgia,serif;letter-spacing:-.055em;margin:38px 0 12px}h1 em{color:var(--mint);font-weight:normal}h2{font-size:18px;font-weight:500;margin:0 0 12px}.lead{max-width:720px;color:var(--muted);font-size:17px;margin:0 0 30px}.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);gap:26px}.screen{position:relative;background:#080b09;overflow:hidden;border:1px solid var(--line);min-height:250px;aspect-ratio:1.58;display:grid;place-items:center}.picture{position:relative;max-width:100%;max-height:100%;display:inline-flex;align-items:center;justify-content:center}.picture img{max-width:100%;width:100%;max-height:65vh;object-fit:contain;display:block}.scan{position:absolute;top:0;bottom:0;width:2px;background:#f3ffec;box-shadow:0 0 15px #dbffe9;pointer-events:none}.scan::after{position:absolute;content:'';inset:0 -16px;background:linear-gradient(90deg,transparent,#d9ffe534,transparent)}.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:12px 0}.meta strong{color:var(--text);font-size:15px}.buttonrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.transport{padding:14px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.transport input{flex:1;min-width:80px}#play{background:var(--mint);color:#15241b;font-weight:650;min-width:100px}.side{border-left:1px solid var(--line);padding-left:24px}.side p{color:var(--muted);font-size:13px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}.val{font:normal 49px Georgia,serif;color:var(--mint);line-height:1.1}.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.stats .val{font-size:29px}.voice{display:grid;grid-template-columns:18px minmax(100px,1fr) 59px 59px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #2a332e;font-size:13px}.dot{width:12px;height:12px;border-radius:50%}.voice .number{text-align:right;font-variant-numeric:tabular-nums}.bar{height:3px;background:#333e37;grid-column:2/-1}.bar b{display:block;height:100%;background:var(--mint)}.voice.head{color:var(--muted);font-size:11px}.note{color:var(--muted);font-size:12px}details{border-top:1px solid var(--line);padding:18px 0;margin-top:28px}summary{cursor:pointer;color:var(--mint)}footer{border-top:1px solid var(--line);padding:20px 0;color:var(--muted);font-size:12px}#status{min-height:22px;color:var(--mint);font-size:13px}#file{position:absolute;opacity:0;width:1px;height:1px}.upload:focus-within{outline:2px solid var(--mint)}#score{width:100%;height:124px;display:block;border:1px solid var(--line);margin-top:14px}#time{font-variant-numeric:tabular-nums;font-size:13px}#overlay{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:16px;pointer-events:none}#overlay[hidden]{display:none}@media(max-width:800px){.grid{display:block}.side{border:0;padding:20px 0 0}.screen{min-height:180px}.lead{font-size:15px}header{padding:14px 0}header small{letter-spacing:.05em}h1{margin-top:24px}}@media(prefers-reduced-motion:reduce){.scan{box-shadow:none}}
+</style>
+<header><small>CHROMATIC CONTAMINATION / AI ART STUDY</small><a href="../index.html">Original instrument ↗</a></header>
+<main><h1>Machine <em>Tides</em></h1><p class="lead">An environmental image becomes a score. A learned listening model reshapes the balance of eight voices; the viewer can move between human-designed and machine-guided interpretations.</p>
+<div class="grid"><section>
+<div class="screen" id="screen"><div class="picture"><img id="image" alt=""><div id="scan" class="scan" hidden></div></div><div id="overlay">Loading image…</div></div>
+<div class="meta"><strong id="name">Image</strong><a id="credit" target="_blank" rel="noopener noreferrer"></a></div>
+<div class="buttonrow" id="gallery"><button data-image="0">Shore</button><button data-image="1">Surface</button><button data-image="2">Satellite</button><label class="upload">Open photograph<input id="file" type="file" accept="image/*"></label><button id="synthetic">Synthetic study</button><button id="fullscreen">Full screen</button></div>
+<div class="transport"><button id="play" disabled>Listen</button><button id="restart" disabled>Restart</button><span id="time">0:00 / 0:30</span><input id="seek" aria-label="Playback position" type="range" min="0" max="30" step=".05" value="0"><label>Volume <input id="volume" aria-label="Volume" type="range" min="0" max="1" value=".45" step=".01"></label></div>
+<div class="buttonrow"><button id="human" aria-pressed="false" disabled>Human mapping</button><button id="ai" aria-pressed="true" disabled>ML-guided mapping</button><button id="loop" aria-pressed="false">Loop</button><button id="export" disabled>Export WAV</button></div>
+<div id="status" role="status">Initializing the analysis engine.</div><canvas id="score" aria-label="Eight color voices across the image scan"></canvas><p class="note">The vertical cursor traverses the photograph over 30 seconds. Start with low listening volume. Stereo is used, not a claim of immersive speaker-array calibration.</p></section>
+<aside class="side"><div class="eyebrow">Machine interpretation</div><div class="val" id="gamma">—</div><p>Selected contrast exponent γ. The frozen decoder chooses among five gain curves. γ = 1 preserves the original balance.</p><div class="stats"><div><div class="eyebrow">Human proxy error</div><div class="val" id="baseError">—</div></div><div><div class="eyebrow">ML proxy error</div><div class="val" id="aiError">—</div></div></div><p class="note">In-loop decoder errors in percentage points, not measured human hearing or pollution levels.</p><h2>Eight voices</h2><div class="voice head"><span></span><span>Color / tone</span><span>Share</span><span>Gain ×</span></div><div id="voices"></div><p id="mode" class="note">Preparing mapping…</p></aside></div>
+<details><summary>Method, provenance and limitations</summary><p>Reuses the original Chromatic Contamination RGB color grouping, deterministic eight-voice DSP, image scan and panning. The existing ICAD pilot fitted a supervised ridge decoder on 96 synthetic baseline image renders. For each new image, five 2-second centered whole-image candidates are rendered, transformed to 36 log spectral bands, decoded, and ranked by mean absolute color-share error plus a small contrast penalty. The resulting gain coefficients govern a 30-second artistic scan with stereo panning. Thus the sound presentation is a transfer of the selected policy to a different rendering context, not validation. The decoder is not a pollution classifier or a generative audio model. No human perceptual results are claimed. Uploaded images are processed locally, never transmitted. Original photograph credits are shown per image.</p><p>This is a review prototype developed with AI-assisted implementation from the artist's prior material, not a completed or submitted competition work. All aesthetic decisions and AI disclosures require artist review.</p></details></main>
+<footer>Chromatic Contamination · Machine Tides / working art prototype · 2027</footer>
+<script>(function(root) {
+'use strict';
+const RATE = 48000, STRIPS = 96, TAU=2*Math.PI
+const voices=[
+ ['Brown / Black','Low drone','#a67c65',73.42,'D2',1.02],
+ ['Orange / Amber','Warm sustain','#ff9557',220,'A3',.68],
+ ['Yellow','Bright midrange','#f1cf60',329.63,'E4',.52],
+ ['Green','Metallic shimmer','#a1c576',493.88,'B4',.48],
+ ['Teal / Cyan','Airy high pad','#5bceb8',440,'A4',.55],
+ ['Blue','Deep pad','#639cef',146.83,'D3',.82],
+ ['Indigo / Violet','Dark resonance','#b08ae7',174.61,'F3',.73],
+ ['White / Grey','Soft breath','#d5d6d8',0,'Noise',.34]
+].map(([name,texture,color,f,note,level])=>({name,texture,color,f,note,level}))
+const eight=()=>Array(8).fill(0)
+function group(r,g,b){
+ const max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min
+ if(max<52)return 0
+ if(d/max<.14)return 7
+ const h=(60*(max===r?(g-b)/d:max===g?2+(b-r)/d:4+(r-g)/d)+360)%360
+ if(h<42||h>=330)return max<145?0:1
+ return h<69?2:h<155?3:h<198?4:h<249?5:6
+}
+// All input rows are sampled, including for wide or portrait uploads.
+function analyze(rgba,w,h){
+ const counts=eight(),sumX=eight(), strips=Array.from({length:STRIPS},eight),tot=Array(STRIPS).fill(0)
+ for(let i=0;i<w*h;i++){
+   const j=i*4, x=((i%w)+.5)/w, k=Math.floor(STRIPS*x),a=rgba[j+3]/255
+   if(!a)continue
+   const c=group(rgba[j],rgba[j+1],rgba[j+2])
+   counts[c]+=a;sumX[c]+=x*a;strips[k][c]+=a;tot[k]+=a
+ }
+ const all=counts.reduce((a,b)=>a+b)
+ if(!all)throw Error('This image is transparent. Choose an image with visible pixels.')
+ return {shares:counts.map(n=>n/all),pan:counts.map((n,i)=>n?2*sumX[i]/n-1:0),
+ strips:strips.map((s,i)=>s.map(x=>x/(tot[i]||1))),occupied:tot.map(t=>t>0)}
+}
+// Shared box sampler for ordinary images. Prevent browser interpolation from
+// turning identical files into different threshold decisions in the node render.
+function sampleImage(src,w,h) {
+ const W=576,H=384,dst=new Uint8ClampedArray(W*H*4)
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const x0=Math.floor(x*w/W),x1=Math.max(x0+1,Math.floor((x+1)*w/W))
+  const y0=Math.floor(y*h/H),y1=Math.max(y0+1,Math.floor((y+1)*h/H))
+  let a=0,r=0,g=0,b=0
+  for(let v=y0;v<y1;v++)for(let u=x0;u<x1;u++){
+   const j=(v*w+u)*4,f=src[j+3];a+=f;r+=src[j]*f;g+=src[j+1]*f;b+=src[j+2]*f
+  }
+  const k=(y*W+x)*4
+  if(a){dst[k]=r/a;dst[k+1]=g/a;dst[k+2]=b/a;dst[k+3]=a/((y1-y0)*(x1-x0))}
+ }
+ return analyze(dst,W,H)
+}
+// Reflect the analysis grid, so the area estimate is invariant even for odd image widths.
+function reflect(data){
+ return {shares:data.shares.slice(),pan:data.pan.map(x=>-x),strips:data.strips.slice().reverse(),occupied:data.occupied.slice().reverse()}
+}
+function score(data,focus=.86){
+ return data.strips.map((a,j)=>a.map((x,i)=>{
+   if(!data.occupied[j])return 0
+   let local=x*.4,wt=.4
+   for(const k of [-2,-1,1,2]){
+     if(!data.occupied[j+k])continue
+     let q=Math.abs(k)===1?.23:.07
+     local+=data.strips[j+k][i]*q;wt+=q
+   }
+   return Math.sqrt(focus*local/wt+(1-focus)*data.shares[i])*voices[i].level
+ }))
+}
+function env(rows,pos,i){
+ let f=Math.min(rows.length-1,Math.max(0,pos*rows.length-.5)), j=Math.floor(f)
+ return rows[j][i]+(rows[Math.min(j+1,rows.length-1)][i]-rows[j][i])*(f-j)
+}
+function random(seed){
+ let state=seed>>>0
+ return ()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296}
+}
+// Integer phase cycles keep each synthesized ten-second loop continuous.
+const cache=[]
+function synth(i){
+ if(cache[i])return cache[i]
+ const f=voices[i].f,T=10,N=T*RATE,out=new Float32Array(N)
+ const n=random(1901+i),sin=Math.sin
+ const partials=[
+   [[1,1],[1.006,.32],[2,.33],[3,.17],[4,.07]],
+   [[1,.88],[.997,.38],[2,.33],[3,.18],[4,.09],[6,.04]],
+   [[1,1],[2,.35],[3,.35],[5,.22],[7,.1]],
+   [[1,.68],[2.71,.32],[4.14,.2],[6.11,.08]],
+   [[1,.6],[1.004,.48],[1.5,.28],[2.003,.19],[3,.08]],
+   [[1,.9],[.995,.36],[1.502,.3],[2.01,.14],[3,.08]],
+   [[1,.68],[1.002,.45],[2,.28],[2.99,.16],[4.02,.09]],
+   []
+ ][i]
+ for(let [r,g] of partials){
+   let step=TAU*Math.round(f*r*T)/N,phase=n()*TAU,mod=TAU*(1+Math.floor(4*n()))/N
+   for(let j=0;j<N;j++)out[j]+=g*sin(phase+j*step+.19*sin(mod*j+phase))
+ }
+ let lo=0,hi=0,energy=0
+ for(let j=0;j<N;j++){
+   const t=j/RATE, u=t/T
+   const z=2*n()-1;lo+=.29*(z-lo);hi+=.11*(z-hi)
+   let air=(lo-hi)*Math.min(1,t*25,(T-t)*25)
+   if(i===7)out[j]=air*(.63+.33*sin(TAU*u*3))
+   if(i===4)out[j]+=air*.24
+   let amp=.79+.15*sin(TAU*u*(i%3+1)+i)+.06*sin(TAU*u*7)
+   if(i===2||i===3){
+     const p=(u*(i===2?5:3)+.22)%1
+     amp*=.075+Math.min(1,p*65)*Math.exp(-5*p)
+   }
+   out[j]*=amp;energy+=out[j]*out[j]
+ }
+ const gain=(i===3?.20:.26)/Math.sqrt(energy/N)
+ for(let j=0;j<N;j++)out[j]*=gain
+ cache[i]=out;return out
+}
+// A single ADSR per voice across the scan, based on the values shown in the demo.
+function envelope(cfg,i,t) {
+ const [a,d,s,r]=cfg.adsr[i],k=Math.min(1,cfg.duration*.90/(a+d+r))
+ if(t<=0||t>=cfg.duration)return 0
+ if(t<a*k)return t/(a*k)
+ if(t<(a+d)*k)return 1-(1-s)*(t-a*k)/(d*k)
+ return s*Math.min(1,(cfg.duration-t)/(r*k))
+}
+function defaults(){
+ return {adsr:[[4.2,6.3,.8,8.1],[2.1,4.8,.7,6.2],[1.5,3.2,.6,4.8],[.8,2,.4,2.5],[2.8,5.5,.7,7],[3.5,6.7,.8,8],[4,7,.6,9],[.2,1.5,.2,2]],duration:30,focus:.86,width:.85,volume:.68,solo:-1,levels:eight().map(()=>1),mute:eight().map(()=>false),samples:eight().map(()=>null)}
+}
+function channelOn(cfg,i){return cfg.solo>=0?cfg.solo===i:!cfg.mute[i]}
+function prepare(data,cfg){
+ let rows=score(data,cfg.focus)
+ const mix=voices.map((v,i)=>{
+   const theta=(1+data.pan[i]*cfg.width)*TAU/8
+   return {source:cfg.samples[i]||synth(i),left:Math.cos(theta),right:Math.sin(theta)}
+ })
+ return {mix,rows,cfg,frames:Math.round(cfg.duration*RATE)}
+}
+// Interleaved controls; render blocks can start on any sample for independent seeks.
+function render(state,start,N){
+ const {cfg,mix,frames,rows}=state,L=new Float32Array(N),R=new Float32Array(N)
+ for(let i=0;i<8;i++){
+   let {left,right,source}=mix[i],w=channelOn(cfg,i)?cfg.levels[i]:0
+   if(!w)continue
+   for(let j=0;j<N;j+=64){
+     let a=env(rows,(start+j)/frames,i)*w*envelope(cfg,i,(start+j)/RATE), b=env(rows,(start+j+64)/frames,i)*w*envelope(cfg,i,(start+j+64)/RATE),step=(b-a)/64
+     for(let k=j;k<Math.min(j+64,N);k++){
+       const x=source[(start+k)%source.length]*a
+       L[k]+=x*left;R[k]+=x*right;a+=step
+     }
+   }
+ }
+ for(let k=0;k<N;k++){
+   const t=(start+k)/RATE
+   const v=cfg.volume*Math.min(1,t/.13,Math.max(0,(cfg.duration-t)/.45))
+   if(cfg.preMaster){L[k]*=v;R[k]*=v}
+   else{L[k]=.94*Math.tanh(L[k]*v);R[k]=.94*Math.tanh(R[k]*v)}
+ }
+ return [L,R]
+}
+function wav(state){
+ const n=state.frames, buf=new ArrayBuffer(44+n*4),view=new DataView(buf)
+ function label(i,s){for(let k=0;k<s.length;k++)view.setUint8(i+k,s.charCodeAt(k))}
+ const u16=(i,n)=>view.setUint16(i,n,true),u32=(i,n)=>view.setUint32(i,n,true)
+ label(0,'RIFF');u32(4,36+n*4);label(8,'WAVEfmt ');u32(16,16);u16(20,1);u16(22,2)
+ u32(24,RATE);u32(28,RATE*4);u16(32,4);u16(34,16);label(36,'data');u32(40,n*4)
+ for(let s=0;s<n;s+=32768){
+   let [L,R]=render(state,s,Math.min(32768,n-s))
+   for(let k=0;k<L.length;k++){
+     view.setInt16(44+4*(s+k),Math.round(L[k]*32767),true)
+     view.setInt16(46+4*(s+k),Math.round(R[k]*32767),true)
+   }
+ }
+ return buf
+}
+// Type 1 standard MIDI. Note and CC events are a playable reduction of the scan.
+function midi(data,cfg) {
+ const tracks=[],ticks=cfg.duration*960,rows=score(data,cfg.focus)
+ const be=(v,n)=>Array.from({length:n},(_,i)=>(v>>8*(n-i-1))&255)
+ const str=s=>Array.from(s,c=>c.charCodeAt(0))
+ function variable(v){let bytes=[v&127];while((v>>>=7))bytes.unshift(128|(v&127));return bytes}
+ const chunk=(name,items)=>[...str(name),...be(items.length,4),...items]
+ const push=(bytes,end)=>tracks.push(...chunk('MTrk',[...bytes,...variable(end),255,47,0]))
+ push([0,255,81,3,7,161,32],ticks)
+ voices.forEach((voice,i)=>{
+   const label=str(voice.name),track=[0,255,3,label.length,...label]
+   const note=[38,57,64,71,69,50,53,60][i]
+   if(!channelOn(cfg,i)||!data.shares[i]||!cfg.levels[i]||!cfg.volume){push(track,ticks);return}
+   track.push(0,192+i,[89,48,11,14,91,88,92,121][i],0,176+i,10,Math.round(63.5*(1+cfg.width*data.pan[i])),0,176+i,11,0,0,144+i,note,100)
+   let prev=0
+   for(let k=1;k<=STRIPS*2;k++){
+     const f=k/(2*STRIPS),tick=Math.round(ticks*f)
+     let gain=env(rows,f,i)*cfg.levels[i]*envelope(cfg,i,f*cfg.duration)*cfg.volume
+     track.push(...variable(tick-prev),176+i,11,Math.min(127,Math.round(gain*127)))
+     prev=tick
+   }
+   track.push(0,128+i,note,0);push(track,0)
+ })
+ return new Uint8Array([...chunk('MThd',[0,1,0,9,1,224]),...tracks])
+}
+const cc={reflect,sampleImage,envelope,midi,voices,group,analyze,score,env,synth,prepare,render,wav,defaults,channelOn,RATE,STRIPS,random}
+if(typeof module!=='undefined')module.exports=cc
+else root.CC=cc
+})(globalThis);</script>
+<script>
+const MODEL={"feature_mean":[-11.284522450981221,-9.222446571771629,-16.11809565095835,-4.250830212205087,-2.0194916976115933,-2.580652687936619,-9.8377552012579,-6.52148306423609,-2.584150742436115,-2.527668290176421,-1.7616292022723068,-4.2118816368944865,-5.0610414566304,-3.7129289072733758,-2.837295126665287,-4.528015651458326,-8.208112761923521,-4.436899557048761,-5.864319682810386,-5.7983529612166045,-7.6056623322673635,-5.866460431476923,-6.336369289725531,-6.521191402366469,-6.6405173750094315,-6.97094183973994,-6.7128718440533595,-7.057652666757267,-7.157330026210654,-7.196293772493408,-7.105758663573629,-7.444492889790312,-7.2741399343242605,-7.552069440343029,-7.613667438585938,-6.5246990373943206],"feature_sd":[0.8001105126713385,1.1104024350173094,1e-8,1.6334217750754854,1.824718240154567,1.523413958735167,0.49749266361801314,0.8577183547553018,0.8775660561262015,1.295176678591006,0.6763891739493294,0.6418815690225124,0.5553287003048495,0.830009058441368,1.1514115155910063,0.5997224673977483,0.9103915300555189,0.6050970418603101,0.7504394903089339,0.7277070385025984,1.3905133477191813,0.677073545032043,0.9029535106669115,0.8687709294200053,1.1009911597877025,1.5265057108290716,1.106577997383641,1.5093460935499299,1.506023368442489,1.4992911695391893,1.5041798824272932,1.4765772545900235,1.5031673764492544,1.4709662551564584,1.4744381264686883,1.543870387235692],"weights":[[0.13335503472222257,0.12499999999999986,0.1345486111111114,0.12510850694444467,0.11870659722222268,0.09700520833333338,0.12337239583333345,0.14290364583333334],[0.020560705533457707,-0.006260388332371698,0.005049712626631438,0.006178539173241129,0.00020100666871846747,-0.01655876613723075,-0.010870507110373738,0.0016996975779272057],[0.0034593843567353256,-0.004928482181041908,0.002568884279983956,0.0006782246968805565,-0.0012423102602073936,-0.004068039622404393,0.0016078231841211029,0.0019245155459320564],[-1.0105120295423667e-20,-8.454295218474835e-21,-1.0619055872709693e-20,-1.0585855896849468e-20,-8.420481183616555e-21,-4.835344478295753e-21,-9.428249628911915e-21,-1.1666980310469374e-20],[-0.005551638597917631,0.0031193480406510794,-0.0009018396197324475,-0.004209460762411074,0.0015153305183118397,0.002098270479107069,0.0031562014736952414,0.0007737884682963467],[-0.007444623477502488,0.005228008746960585,-0.001479044602641635,-0.005255027199740643,0.0014142695917781333,0.003257889058581255,0.003545098311882499,0.000733429570682758],[-0.004955139344088907,0.0021150289115672047,-0.00036562690829140235,-0.004090033585804741,0.0013015419167479907,0.0020877109166671463,0.0029642188929478786,0.000942299200254402],[0.027601896260894834,-0.03567911004977245,-0.004969238383575575,0.010233501808443797,0.016883048315429795,-0.0024723528766827773,-0.013122430377679607,0.0015246853029424411],[-0.01301282170811291,-0.0046773537941608555,-0.017926478938798666,-0.0037647647564818263,0.00775351385903168,0.02786479148569053,0.00013566215227262449,0.003627451700559542],[-0.012964788058198614,-0.005089385467596855,-0.015131567740036845,-0.002648379011322769,0.003988843141510201,0.027541114649014087,-0.0001250720104080906,0.004429234497038451],[-0.01197090914765587,-0.005075817248837324,-0.019832253813708813,-0.008319480485790077,0.0072382217502215945,0.01473176171238776,0.021097217029069356,0.0021312602043133816],[-0.005236811940500068,0.03061605718350055,0.005692591145335439,0.007499031119424479,-0.024443800593694182,-0.0010484433563298712,-0.011804473944846933,-0.0012741496128901135],[-0.008924181206650072,0.034790256904818004,0.004299107754486168,0.0052300074146829625,-0.025543926345129867,0.0017706641567154268,-0.011713968211330653,0.00009203953240871449],[-0.009423836541525926,-0.027575533607134346,0.042002452522625564,0.0026529381530008087,-0.0020754901593939973,0.021945053922038507,-0.012057900081155579,-0.015467684208455],[-0.003732134240184128,-0.0077351220577578225,0.04001999657003107,-0.003973175309578576,-0.025823631720291174,-0.012469280886914874,0.030593648550933657,-0.016880300906238],[0.006353521035535619,-0.01745820208410179,-0.0003994168202377921,0.00976145779271746,0.015387423657637862,0.0021434004425633286,-0.005242538116221818,-0.01054564590789302],[-0.01333652167145806,-0.022906804060330486,-0.006636792108819313,0.04812500614640062,0.007650788266976663,-0.015989553404372858,0.029339912288141135,-0.02624603545653774],[-0.0170753222156848,-0.0024409263207535543,-0.007454941987571406,-0.013913160069843694,-0.017491392737638077,-0.00743613897537773,0.033920864361883137,0.031891017944986],[-0.026732408343963895,0.01121523621067835,0.005029312138878506,-0.023053392807490854,0.040289132210222935,-0.0017759607931444226,0.0076745237501490765,-0.01264644236532978],[-0.01231912459073008,-0.0012936708259150755,-0.024722178601750605,-0.026233885164150456,0.05372411128658102,0.0017516633490245756,-0.009567074986255508,0.018660159533196552],[-0.005094284487995643,-0.011709256264695685,0.042943856892724064,-0.00700177296765474,0.027616444520806492,-0.005733465579879426,-0.029481000160241407,-0.011540521953063747],[0.0006315819608634744,-0.00006012172927444856,-0.002794779239240257,-0.01202126187049487,0.005858676416884955,-0.0002286079291056683,0.00010922949647793809,0.008505282893888952],[-0.0032933988354039304,0.0066053456827084075,-0.0074076693703518945,0.052647864348186704,-0.005281347435884736,-0.009687947811216683,-0.04111826699304149,0.007535420415003301],[-0.004022255557723763,0.007664004149585479,0.028559400676521622,-0.0038932746979293445,-0.03610418130196616,-0.010436393009241193,-0.006362419269648501,0.024595119010401855],[0.0028272103653243096,-0.0018982183400808937,-0.004385247611576201,0.037417779628112276,-0.03075004835760521,-0.0027052714874247217,-0.020371243738938956,0.01986503954218998],[-0.006567679960242985,0.004617362695824344,0.001880249896821134,-0.012140515687691988,-0.008852737178959536,-0.0010380539932131245,-0.0024920444945875924,0.02459341872204963],[0.0006603114223020208,-0.0022241206056319777,0.000007315777760999447,0.0005855840088336685,0.002321539145464193,0.0010834159872884141,0.0006125808939885173,-0.003046626630005442],[-0.004184071232546649,0.0031831617219216643,-0.011999152677248093,-0.004166285408796701,-0.0005915224923710905,0.0018913339705800957,-0.00560124306375869,0.021467779182219014],[0.0002654615757062584,-0.0035053979946908743,-0.0008983670667785636,0.00033603334698463743,0.003960680966694747,0.0014079300519783187,0.0011522685608416493,-0.002718609440736437],[0.00041009752816902485,-0.0029537127122650905,-0.0007203233416438917,-0.0006104965547300981,0.003804063121690426,0.0012233891207019717,0.000962626829906921,-0.0021156439918294688],[0.00027678301848611234,-0.0033393054238857016,-0.001116890870508436,-0.0003255398178802193,0.004228580578708643,0.0013385524521770777,0.0009809401902026592,-0.0020431201272998493],[0.0008576778012523276,-0.0036125434093329974,-0.00047718201088564377,-0.0019661793961238236,0.004816101974487519,0.001059722247137246,0.0010552427255983517,-0.001732839932132522],[-0.00006038844343901388,-0.0033449965770295195,-0.001919777982820547,-0.001284848306982566,0.00489194607823998,0.0013772789659922409,0.0011556578966672787,-0.00081487163062718],[0.0007050415835657529,-0.002313169553034994,-0.00031761394118153127,-0.0022646427905373212,0.0037000282111352982,0.0009193114901263547,0.0007315438610259362,-0.0011604988611000427],[-0.000019615343575944748,-0.0029931318012907187,-0.001831595199502534,-0.0025026755473429225,0.005042252792748258,0.001329165482456114,0.00103371680318179,-0.00005811718667388219],[-0.00003424638768655139,-0.002170462726058187,-0.001665504596244112,-0.002191997951881148,0.004116685259235989,0.0011691722209850215,0.0007781412738145383,-0.0000017870921655479275],[0.0006738603899716831,-0.004753368268201249,-0.0002534256304133449,0.002782300176436494,0.0038984670914405054,0.001589621284514529,0.001323734959280382,-0.005261190003029755]]};const config={duration:2,fftSize:4096,gammas:[1,.65,1.35,.85,1.15],penalty:.002};
+function fftEnergy(signal,offset,N){
+ const r=new Float64Array(N),im=new Float64Array(N);
+ for(let i=0;i<N;i++)r[i]=signal[offset+i]*(.5-.5*Math.cos(2*Math.PI*i/(N-1)));
+ for(let i=1,j=0;i<N;i++){let bit=N>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j)[r[i],r[j]]=[r[j],r[i]]}
+ for(let len=2;len<=N;len*=2)for(let j=0;j<len/2;j++){const a=-2*Math.PI*j/len,c=Math.cos(a),s=Math.sin(a);for(let i=j;i<N;i+=len){const k=i+len/2,u=r[k]*c-im[k]*s,v=r[k]*s+im[k]*c;r[k]=r[i]-u;im[k]=im[i]-v;r[i]+=u;im[i]+=v}}
+ return Array.from({length:N/2+1},(_,i)=>r[i]*r[i]+im[i]*im[i]);
+}
+function observe(image,gamma){
+ const c={...CC.defaults(),duration:config.duration,focus:0,width:0};
+ c.levels=image.shares.map(p=>p===0?1:Math.max(.45,Math.min(2,Math.pow(p*8,(gamma-1)/2))));
+ const state=CC.prepare(image.data,c),[L,R]=CC.render(state,0,state.frames);
+ const mono=new Float32Array(L.length);let sum=0,peak=0;
+ for(let i=0;i<L.length;i++){mono[i]=(L[i]+R[i])/2;sum+=mono[i]**2;peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]))}
+ const N=config.fftSize,power=new Float64Array(N/2+1);
+ for(const t of [.4,.7,1,1.3,1.6])fftEnergy(mono,Math.floor(t*CC.RATE-N/2),N).forEach((v,i)=>power[i]+=v);
+ const total=power.reduce((a,b)=>a+b,0);if(!(total>0))throw Error('Silent output');
+ const f=Array(36).fill(0),fine=Array(128).fill(0);
+ for(let i=1;i<power.length;i++){
+  const b=Math.max(0,Math.min(35,Math.floor(36*Math.log((i*CC.RATE/N)/35)/Math.log(16000/35))));
+  f[b]+=power[i]/total;fine[Math.min(127,Math.floor(i/16))]+=power[i]/total;
+ }
+ return {x:f.map(v=>Math.log(v+1e-7)),fine:fine.map(Math.sqrt),rms:Math.sqrt(sum/L.length),peak};
+}
+
+function levels(shares,gamma){return shares.map(p=>p===0?1:Math.max(.45,Math.min(2,Math.pow(p*8,(gamma-1)/2))))}
+function predict(x){const z=[1,...x.map((v,i)=>(v-MODEL.feature_mean[i])/MODEL.feature_sd[i])];const r=Array.from({length:8},(_,j)=>Math.max(0,z.reduce((a,v,i)=>a+v*MODEL.weights[i][j],0)));let s=r.reduce((a,b)=>a+b,0);return s?r.map(v=>v/s):r.map(()=>.125)}
+function choose(data){const all=config.gammas.map(gamma=>{const obs=observe({data,shares:data.shares},gamma),p=predict(obs.x),error=p.reduce((s,v,i)=>s+Math.abs(v-data.shares[i]),0)/8;return {gamma,error,objective:error+config.penalty*Math.abs(gamma-1)}});return {baseline:all[0],selected:all.reduce((a,b)=>b.objective<a.objective?b:a),all}}
+const $=id=>document.getElementById(id), scenes=[
+{src:'../assets/shore-web.jpg',name:'Oil sheen at Prince William Sound',credit:'ARLIS Reference · CC BY-SA 2.0',url:'https://commons.wikimedia.org/wiki/File:Exxon_Valdez_Oil_Spill_-_0077.jpg'},
+{src:'../assets/surface-web.jpg',name:'Deepwater Horizon surface oil',credit:'Michael B. Watkins / U.S. Navy · Public domain',url:'https://commons.wikimedia.org/wiki/File:Defense.gov_photo_essay_100506-N-6436W-023.jpg'},
+{src:'../assets/satellite-web.jpg',name:'Oil slick in the Gulf of Mexico',credit:'NASA MODIS Rapid Response Team · Public domain',url:'https://commons.wikimedia.org/wiki/File:July_4_2010_Oil_Slick_in_the_Gulf_of_Mexico.jpg'}];
+let data,result,ctx,source,master,buffer,offset=0,began=0,playing=false,ai=true,loop=false,ticket=0,objectUrl,rendered,task=0,name='study';
+function enabled(ok){for(const id of ['play','restart','human','ai','export','seek'])$(id).disabled=!ok}
+function synthetic(){const c=document.createElement('canvas');c.width=768;c.height=512;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,768,512);['#252423','#e3a34e','#6ba390','#2f536e','#c2bfc1'].forEach((v,i)=>g.addColorStop(i/4,v));x.fillStyle=g;x.fillRect(0,0,768,512);for(let i=0;i<120;i++){let q=i/120;x.strokeStyle='rgba(20,29,36,'+(.12+q*.2)+')';x.lineWidth=2;x.beginPath();x.moveTo(0,512*q);for(let k=0;k<=768;k+=8)x.lineTo(k,512*q+32*Math.sin(k/105+q*12)+14*Math.cos(k/37-q*5));x.stroke()}return {src:c.toDataURL(),name:'Synthetic chromatic field',credit:'Procedural practice image · no environmental measurement'}}
+function configNow(){const c=CC.defaults();c.duration=30;c.levels=levels(data.shares,ai?result.selected.gamma:1);return c}
+function stop(){if(playing)offset=Math.min(30,ctx.currentTime-began);playing=false;if(source){source.onended=null;try{source.stop()}catch{}source.disconnect();source=null}$('play').textContent='Listen'}
+function reset(){stop();offset=0;buffer=null;rendered=null;$('seek').value=0;updatePosition()}
+function updatePosition(){const t=playing?Math.min(30,ctx.currentTime-began):offset;$('seek').value=t;$('time').textContent='0:'+String(Math.floor(t)).padStart(2,'0')+' / 0:30';$('scan').style.left=(t/30*100)+'%';if(playing)requestAnimationFrame(updatePosition)}
+function renderBuffer(){if(!rendered){const s=CC.prepare(data,configNow());rendered=CC.render(s,0,s.frames)}return rendered}
+async function play(){if(!data||!result)return;if(playing){stop();updatePosition();return}if(!ctx){ctx=new AudioContext();master=ctx.createGain();master.gain.value=+$('volume').value;master.connect(ctx.destination)}await ctx.resume();if(offset>=29.99)offset=0;if(!buffer){const [l,r]=renderBuffer();buffer=ctx.createBuffer(2,l.length,CC.RATE);buffer.copyToChannel(l,0);buffer.copyToChannel(r,1)}source=ctx.createBufferSource();source.buffer=buffer;source.connect(master);began=ctx.currentTime-offset;playing=true;source.onended=()=>{playing=false;source=null;offset=30;$('play').textContent='Listen';updatePosition();if(loop){offset=0;play().catch(fail)}};source.start(0,offset);$('play').textContent='Pause';updatePosition()}
+function fail(e){$('status').textContent=e.message||String(e);console.error(e)}
+async function load(scene,selected=-1){const n=++ticket;reset();data=result=null;enabled(false);$('overlay').hidden=false;$('overlay').textContent='Analyzing image…';$('scan').hidden=true;$('status').textContent='Loading photograph…';$('name').textContent=scene.name;$('credit').textContent=scene.credit||'Local image';if(scene.url)$('credit').href=scene.url;else $('credit').removeAttribute('href');document.querySelectorAll('[data-image]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.image===selected));const img=new Image();img.src=scene.src;try{await img.decode();if(n!==ticket)return;$('image').src=scene.src;$('image').alt=scene.name;name=scene.name;const c=document.createElement('canvas');let k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);const next=CC.sampleImage(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);$('status').textContent='Running five model-guided gain candidates…';await new Promise(r=>setTimeout(r,30));if(n!==ticket)return;const picked=choose(next);if(n!==ticket)return;data=next;result=picked;enabled(true);$('overlay').hidden=true;$('scan').hidden=false;$('status').textContent='Ready · '+(picked.selected.gamma===1?'model retained original balance':'model selected modified balance');draw();updatePosition()}catch(e){if(n!==ticket)return;$('overlay').textContent='Image unavailable. Open a photograph or try the synthetic study.';fail(e)}}
+function draw(){const gamma=result.selected.gamma;$('gamma').textContent=gamma.toFixed(2);$('baseError').textContent=(100*result.baseline.error).toFixed(2);$('aiError').textContent=(100*result.selected.error).toFixed(2);$('mode').textContent=ai?'Listening to model-guided gains':'Listening to original gains (γ = 1)';const ls=levels(data.shares,ai?gamma:1);$('voices').replaceChildren(...CC.voices.map((v,i)=>{const d=document.createElement('div');d.className='voice';d.innerHTML='<span class="dot" style="background:'+v.color+'"></span><span>'+v.name+'<br><small class="note">'+v.texture+'</small></span><span class="number">'+(data.shares[i]*100).toFixed(1)+'%</span><span class="number">'+ls[i].toFixed(2)+'</span><div class="bar"><b style="width:'+Math.min(100,data.shares[i]*100)+'%"></b></div>';return d}));const c=$('score'),w=c.width=Math.max(300,c.clientWidth*devicePixelRatio),h=c.height=124*devicePixelRatio,x=c.getContext('2d'),rows=CC.score(data,.86);x.fillStyle='#090e0b';x.fillRect(0,0,w,h);for(let i=0;i<8;i++)for(let j=0;j<rows.length;j++){x.globalAlpha=Math.min(.95,.07+rows[j][i]*ls[i]*.95);x.fillStyle=CC.voices[i].color;x.fillRect(j*w/96,i*h/8,w/96+1,h/8-2)}x.globalAlpha=1}
+function setMode(v){if(!data||ai===v)return;let resume=playing;stop();ai=v;buffer=rendered=null;$('ai').setAttribute('aria-pressed',v);$('human').setAttribute('aria-pressed',!v);draw();if(resume)play().catch(fail)}
+$('human').onclick=()=>setMode(false);$('ai').onclick=()=>setMode(true);$('play').onclick=()=>play().catch(fail);$('restart').onclick=()=>{let resume=playing;stop();offset=0;updatePosition();if(resume)play().catch(fail)};$('seek').oninput=e=>{let resume=playing;stop();offset=+e.target.value;updatePosition();if(resume)play().catch(fail)};$('volume').oninput=e=>{if(master)master.gain.setValueAtTime(+e.target.value,ctx.currentTime)};$('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',loop)};$('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('screen').requestFullscreen?.().catch(fail)};document.querySelectorAll('[data-image]').forEach(b=>b.onclick=()=>load(scenes[+b.dataset.image],+b.dataset.image));$('synthetic').onclick=()=>load(synthetic());$('file').onchange=e=>{const file=e.target.files[0];if(!file)return;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(file);load({src:objectUrl,name:file.name,credit:'Local photograph — rights must be verified'});e.target.value=''};$('export').onclick=()=>{try{const blob=new Blob([CC.wav(CC.prepare(data,configNow()))],{type:'audio/wav'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='Machine-Tides-'+(ai?'ML':'human')+'.wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}catch(e){fail(e)}};window.addEventListener('resize',()=>{if(data)draw()});enabled(false);load(scenes[0],0);
+</script></html>
